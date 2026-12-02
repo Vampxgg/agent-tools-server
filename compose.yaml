@@ -1,0 +1,12 @@
+name: agent-tool-console
+
+services:
+  console:
+    image: agent-tool-console:1.0.0
+    platform: linux/amd64
+    pull_policy: never
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${PORT:-18080}:8000"
+

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Agent 数据工具控制台 · 产教融合数据服务</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #181f2e; --panel2: #1f2738; --line: #2a3447;
+    --text: #e6ebf2; --muted: #94a3b8; --accent: #4f86f7; --accent2: #22c55e;
+    --warn: #f59e0b; --danger: #ef4444; --chip: #243049;
+    --meta: #a78bfa; --retrieval: #38bdf8; --analytics: #34d399;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 14px; }
+  a { color: var(--accent); text-decoration: none; }
+  header { position: sticky; top: 0; z-index: 20; background: rgba(15,20,32,.92);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding: 14px 22px; }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; }
+  .muted { color: var(--muted); }
+  .grow { flex: 1; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .chip { background: var(--chip); border: 1px solid var(--line); border-radius: 999px;
+    padding: 4px 12px; font-size: 12px; color: var(--muted); }
+  .chip b { color: var(--text); font-size: 14px; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--panel2);
+    color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 13px; transition: .15s; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.ok { background: var(--accent2); border-color: var(--accent2); color: #06250f; }
+  button.ghost { background: transparent; }
+  button.sm { padding: 4px 9px; font-size: 12px; }
+  main { padding: 20px 22px 60px; max-width: 1180px; margin: 0 auto; }
+  .toolbar { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 16px; }
+  .toolbar label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 5px; }
+  input[type=text], input[type=password] { width: 100%; background: var(--panel2); border: 1px solid var(--line);
+    color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit; }
+  .sec { margin-top: 24px; }
+  .sec h2 { font-size: 15px; border-left: 3px solid var(--accent); padding-left: 9px; display: flex;
+    align-items: center; gap: 8px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    margin-bottom: 12px; overflow: hidden; }
+  .card-head { display: flex; align-items: center; gap: 10px; padding: 13px 16px; cursor: pointer; }
+  .card-head:hover { background: var(--panel2); }
+  .tname { font-family: ui-monospace, monospace; font-weight: 600; }
+  .method { font-family: ui-monospace, monospace; font-size: 11px; padding: 2px 7px; border-radius: 5px;
+    background: #14324d; color: #7dd3fc; }
+  .cat { font-size: 11px; padding: 2px 8px; border-radius: 6px; }
+  .cat.web { background: #2e2650; color: var(--meta); }
+  .cat.knowledge { background: #0c3247; color: var(--retrieval); }
+  .cat.video { background: #0d3a2c; color: var(--analytics); }
+  .card-body { padding: 0 16px 16px; border-top: 1px solid var(--line); display: none; }
+  .card.open .card-body { display: block; }
+  .path { font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 12px; }
+  th { color: var(--muted); font-weight: 500; }
+  td.pname { font-family: ui-monospace, monospace; color: var(--text); }
+  .req { color: var(--danger); font-size: 11px; }
+  .opt { color: var(--muted); font-size: 11px; }
+  .card-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .try { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .try-params { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin: 8px 0; }
+  .try-params input { font-size: 12px; padding: 6px 8px; }
+  pre { background: #0b0f18; border: 1px solid var(--line); border-radius: 8px; padding: 12px;
+    overflow: auto; max-height: 340px; font-size: 12px; margin: 10px 0 0; }
+  .toast { position: fixed; right: 18px; bottom: 18px; z-index: 50; display: flex;
+    flex-direction: column; gap: 8px; }
+  .toast div { background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--accent2);
+    padding: 11px 15px; border-radius: 8px; max-width: 380px; animation: in .2s; }
+  .toast div.err { border-left-color: var(--danger); }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    border-radius: 12px; padding: 20px; width: min(820px, 94vw); max-height: 86vh; }
+  dialog::backdrop { background: rgba(0,0,0,.55); }
+  .toolbar input { box-sizing: border-box; }
+  @media (max-width: 660px) {
+    header { position: static; }
+    .row, .card-head, .card-actions { flex-wrap: wrap; }
+    .card-body { overflow-x: auto; }
+  }
+  .small { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Agent 数据工具控制台</h1>
+    <span class="muted">Dify 工具一键导出</span>
+    <div class="grow"></div>
+    <button class="ghost sm" onclick="openApiDialog()">复制 OpenAPI</button>
+    <button class="ok" onclick="downloadAllZip()">⬇ 打包全部 YAML</button>
+    <button onclick="loadAll()">刷新</button>
+  </div>
+  <div class="chips" id="overview"></div>
+</header>
+
+<main>
+  <div class="toolbar">
+    <label for="backendUrl">导出地址（填写 Dify 可访问的工具服务地址）</label>
+    <div class="row">
+      <input type="text" id="backendUrl" placeholder="http://your-host:8000" />
+      <button class="sm" onclick="resetBackendUrl()">用当前地址</button>
+    </div>
+    <div class="small" style="margin-top:8px">
+      两种接入方式：① <b>打包全部 YAML</b> → Dify「导入 DSL」逐个导入后「发布为工具」；
+      ② <b>复制 OpenAPI</b> → Dify「工具 → 自定义 → 导入 OpenAPI schema」一键生成全部工具（推荐）。
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <label for="accessKey">在线试调访问密钥</label>
+    <input id="accessKey" type="password" autocomplete="off" placeholder="SERVICE_API_KEY" />
+  </div>
+  <div id="tools"></div>
+</main>
+
+<dialog id="apiDialog">
+  <div class="row">
+    <h2 style="margin:0;font-size:16px">OpenAPI Schema</h2>
+    <div class="grow"></div>
+    <button class="sm" onclick="copyOpenApi()">复制</button>
+    <button class="sm ghost" onclick="document.getElementById('apiDialog').close()">关闭</button>
+  </div>
+  <div class="small" style="margin:8px 0">粘贴到 Dify → 工具 → 创建自定义工具 → 导入 OpenAPI schema。</div>
+  <pre id="apiContent" style="max-height:64vh"></pre>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BASE = "/api/agent-tools";
+let TOOLS = [];
+const CAT_CN = { knowledge: "知识库", web: "联网检索", video: "视频检索" };
+
+function toast(msg, isErr) {
+  const t = document.getElementById("toast");
+  const d = document.createElement("div");
+  if (isErr) d.className = "err";
+  d.textContent = msg;
+  t.appendChild(d);
+  setTimeout(() => d.remove(), 4000);
+}
+function backendUrl() { return document.getElementById("backendUrl").value.trim(); }
+function backendQS() { const u = backendUrl(); return u ? "?backend_base_url=" + encodeURIComponent(u) : ""; }
+function resetBackendUrl() { document.getElementById("backendUrl").value = window.location.origin; toast("已填入当前地址"); }
+function esc(s) { return String(s ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+
+async function loadAll() {
+  await loadTools();
+}
+
+async function checked(url, options) {
+  const response = await fetch(url, options);
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  return response;
+}
+
+async function copyText(value) {
+  if (window.isSecureContext && navigator.clipboard) return navigator.clipboard.writeText(value);
+  const area = document.createElement("textarea");
+  area.value = value;
+  (document.querySelector("dialog[open]") || document.body).appendChild(area);
+  area.select();
+  try {
+    if (!document.execCommand("copy")) throw new Error("请使用 HTTPS 或手动复制。");
+  } finally { area.remove(); }
+}
+
+async function loadTools() {
+  try {
+    const r = await checked(BASE + "/export/list").then(r => r.json());
+    TOOLS = r.tools || [];
+    if (!backendUrl()) document.getElementById("backendUrl").value = r.default_backend_base_url || window.location.origin;
+    document.getElementById("overview").textContent = "共 " + TOOLS.length + " 个工具";
+    renderTools();
+  } catch (e) { toast("加载工具清单失败：" + e.message, true); }
+}
+
+function renderTools() {
+  const groups = {};
+  for (const t of TOOLS) {
+    const cat = t.category;
+    (groups[cat] = groups[cat] || []).push(t);
+  }
+  const order = ["knowledge", "web", "video"];
+  const host = document.getElementById("tools");
+  host.innerHTML = order.filter(c => groups[c]).map(cat => `
+    <div class="sec">
+      <h2><span class="cat ${cat}">${CAT_CN[cat]}</span> <span class="small">${groups[cat].length} 个工具</span></h2>
+      ${groups[cat].map(t => toolCard(t, cat)).join("")}
+    </div>`).join("");
+}
+
+function toolCard(t, cat) {
+  const params = (t.parameters || []).map(p => `
+    <tr>
+      <td class="pname">${esc(p.name)}</td>
+      <td>${esc(p.type)}</td>
+      <td>${p.required ? '<span class="req">必填</span>' : '<span class="opt">可选</span>'}</td>
+      <td class="small">${esc(p.description) || "—"}</td>
+    </tr>`).join("") || `<tr><td colspan="4" class="small">无参数</td></tr>`;
+
+  const tryInputs = (t.parameters || []).map(p =>
+    `<input type="text" data-p="${esc(p.name)}" placeholder="${esc(p.name)}${p.required ? " *" : ""}" />`
+  ).join("");
+
+  return `
+  <div class="card" id="card-${t.name}">
+    <div class="card-head" onclick="toggleCard('${t.name}')">
+      <span class="method">${t.method}</span>
+      <span class="tname">${esc(t.name)}</span>
+      <div class="grow"></div>
+      <span class="small">${esc(t.summary)}</span>
+    </div>
+    <div class="card-body">
+      <div class="path">${t.method} ${esc(t.path)}</div>
+      <table>
+        <thead><tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+        <tbody>${params}</tbody>
+      </table>
+      <div class="card-actions">
+        <button class="primary sm" onclick="downloadYaml('${t.name}')">⬇ 下载 Dify YAML</button>
+        <button class="sm" onclick="copyYaml('${t.name}')">复制 YAML</button>
+        <button class="ghost sm" onclick="toggleTry('${t.name}')">▶ 在线试调</button>
+      </div>
+      <div class="try" id="try-${t.name}" style="display:none">
+        <div class="small">填写参数后执行，结果在此预览：</div>
+        <div class="try-params">${tryInputs || '<span class="small">无参数，直接执行</span>'}</div>
+        <button class="ok sm" onclick="runTry('${t.name}')">执行</button>
+        <pre id="out-${t.name}" style="display:none"></pre>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleCard(name) { document.getElementById("card-" + name).classList.toggle("open"); }
+function toggleTry(name) {
+  const el = document.getElementById("try-" + name);
+  el.style.display = el.style.display === "none" ? "block" : "none";
+}
+
+function downloadYaml(name) {
+  const url = BASE + "/export/dify/" + encodeURIComponent(name) + backendQS();
+  const a = document.createElement("a");
+  a.href = url; a.download = name + ".yml";
+  document.body.appendChild(a); a.click(); a.remove();
+  toast("已下载 " + name + ".yml");
+}
+async function copyYaml(name) {
+  try {
+    const text = await checked(BASE + "/export/dify/" + encodeURIComponent(name) + backendQS()).then(r => r.text());
+    await copyText(text);
+    toast("已复制 " + name + " 的 YAML");
+  } catch (e) { toast("复制失败：" + e.message, true); }
+}
+function downloadAllZip() {
+  const url = BASE + "/export/dify-all.zip" + backendQS();
+  const a = document.createElement("a");
+  a.href = url; a.download = "agent-tools-dify.zip";
+  document.body.appendChild(a); a.click(); a.remove();
+  toast("正在打包下载全部工具 YAML…");
+}
+
+let OPENAPI_CACHE = "";
+async function openApiDialog() {
+  try {
+    const obj = await checked(BASE + "/export/openapi" + backendQS()).then(r => r.json());
+    OPENAPI_CACHE = JSON.stringify(obj, null, 2);
+    document.getElementById("apiContent").textContent = OPENAPI_CACHE;
+    document.getElementById("apiDialog").showModal();
+  } catch (e) { toast("加载 OpenAPI 失败：" + e.message, true); }
+}
+async function copyOpenApi() {
+  try { await copyText(OPENAPI_CACHE); toast("已复制 OpenAPI schema"); }
+  catch (e) { toast("复制失败：" + e.message, true); }
+}
+
+async function runTry(name) {
+  const card = document.getElementById("card-" + name);
+  const tool = TOOLS.find(t => t.name === name);
+  const out = document.getElementById("out-" + name);
+  const inputs = card.querySelectorAll("#try-" + name + " input[data-p]");
+  // 路径参数替换 / query 参数拼接
+  let path = tool.path;
+  const qs = [];
+  inputs.forEach(inp => {
+    const key = inp.getAttribute("data-p");
+    const val = inp.value.trim();
+    if (val === "") return;
+    const pdef = tool.parameters.find(p => p.name === key);
+    if (pdef && pdef.in === "path") {
+      path = path.replace("{" + key + "}", encodeURIComponent(val));
+    } else {
+      qs.push(encodeURIComponent(key) + "=" + encodeURIComponent(val));
+    }
+  });
+  // 未填的路径参数用占位提示
+  if (path.includes("{")) { toast("请填写路径参数", true); return; }
+  const url = path.replace("/api/agent-tools", BASE) + (qs.length ? "?" + qs.join("&") : "");
+  out.style.display = "block";
+  out.textContent = "请求中… " + url;
+  try {
+    const t0 = performance.now();
+    const key = document.getElementById("accessKey").value.trim();
+    if (!key) { out.textContent = "请先填写在线试调访问密钥。"; return; }
+    const r = await fetch(url, {headers: {Authorization: "Bearer " + key}, cache: "no-store"});
+    const j = await r.json();
+    const ms = Math.round(performance.now() - t0);
+    out.textContent = `# ${r.status} · ${ms}ms · ${url}\n` + JSON.stringify(j, null, 2);
+  } catch (e) { out.textContent = "请求失败：" + e.message; }
+}
+
+loadAll();
+</script>
+</body>
+</html>
